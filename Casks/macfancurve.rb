@@ -1,6 +1,6 @@
 cask "macfancurve" do
   version "1.0.0"
-  sha256 "4c7d920611798734f33a432439cbd751ed1f57de6916cf3be9ffb5a77ef5992c"
+  sha256 "82b5f8ed8ff7cf913a6c21b454c9d0a21e66a72f8f9cc119daaa8deb078b1697"
 
   url "https://github.com/danielokafor095/macfancurve/releases/download/v#{version}/MacFanCurve-#{version}-arm64.dmg"
   name "MacFanCurve"
