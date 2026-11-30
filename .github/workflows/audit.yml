@@ -1,0 +1,47 @@
+name: Audit Casks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  syntax:
+    name: Validate Ruby cask definitions
+    runs-on: macos-26
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check Ruby syntax and required cask stanzas
+        run: |
+          shopt -s nullglob
+          casks=(Casks/*.rb)
+          if (( ${#casks[@]} == 0 )); then
+            echo "No cask files found under Casks/."
+            exit 0
+          fi
+          for cask in "${casks[@]}"; do
+            echo "==> Checking ${cask}"
+            ruby -c "${cask}"
+            CASK_FILE="${cask}" ruby -e '
+              path = ENV.fetch("CASK_FILE")
+              content = File.read(path)
+              required = [
+                /^\s*cask\s+"[^"]+"\s+do\b/,
+                /^\s*version\s+"[^"]+"/,
+                /^\s*sha256\s+(?:"[0-9a-f]{64}"|:no_check)/,
+                /^\s*url\s+"https:\/\//,
+                /^\s*name\s+"[^"]+"/,
+                /^\s*desc\s+"[^"]+"/,
+                /^\s*homepage\s+"https:\/\//,
+              ]
+              required.each do |pattern|
+                abort("Missing required stanza matching #{pattern.inspect} in #{path}") unless content.match?(pattern)
+              end
+            '
+          done
