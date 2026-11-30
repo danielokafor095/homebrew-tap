@@ -5,6 +5,7 @@ on:
     branches: [main]
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -12,7 +13,7 @@ permissions:
 jobs:
   syntax:
     name: Validate Ruby cask definitions
-    runs-on: macos-26
+    runs-on: macos-15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -49,6 +50,7 @@ jobs:
       - name: Run brew style and brew audit on tap casks
         env:
           HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_DEVELOPER: "1"
         run: |
           shopt -s nullglob
           casks=(Casks/*.rb)
@@ -59,7 +61,7 @@ jobs:
 
           brew --version
 
-          TAP_REPO="${GITHUB_REPOSITORY}"
+          TAP_REPO="$(printf '%s' "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')"
           TAP_USER="${TAP_REPO%%/*}"
           TAP_REPO_NAME="${TAP_REPO#*/}"
           TAP_SHORT="${TAP_REPO_NAME#homebrew-}"
@@ -74,14 +76,16 @@ jobs:
             brew trust --tap "${TAP_NAME}"
           fi
 
+          tap_casks=()
           cask_refs=()
           for cask in "${casks[@]}"; do
             token="$(basename "${cask}" .rb)"
+            tap_casks+=("${TAP_DIR}/${cask}")
             cask_refs+=("${TAP_NAME}/${token}")
           done
 
-          echo "==> Running brew style on ${casks[*]}"
-          brew style "${casks[@]}"
+          echo "==> Running brew style on ${tap_casks[*]}"
+          brew style "${tap_casks[@]}"
 
-          echo "==> Running brew audit --cask --strict on ${cask_refs[*]}"
-          brew audit --cask --strict "${cask_refs[@]}"
+          echo "==> Running brew audit --cask --strict --skip-style on ${cask_refs[*]}"
+          brew audit --cask --strict --skip-style "${cask_refs[@]}"
