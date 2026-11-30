@@ -45,3 +45,43 @@ jobs:
               end
             '
           done
+
+      - name: Run brew style and brew audit on tap casks
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+        run: |
+          shopt -s nullglob
+          casks=(Casks/*.rb)
+          if (( ${#casks[@]} == 0 )); then
+            echo "No cask files found under Casks/."
+            exit 0
+          fi
+
+          brew --version
+
+          TAP_REPO="${GITHUB_REPOSITORY}"
+          TAP_USER="${TAP_REPO%%/*}"
+          TAP_REPO_NAME="${TAP_REPO#*/}"
+          TAP_SHORT="${TAP_REPO_NAME#homebrew-}"
+          TAP_NAME="${TAP_USER}/${TAP_SHORT}"
+          TAP_DIR="$(brew --repository)/Library/Taps/${TAP_USER}/homebrew-${TAP_SHORT}"
+
+          mkdir -p "$(dirname "${TAP_DIR}")"
+          rm -rf "${TAP_DIR}"
+          ditto "${GITHUB_WORKSPACE}" "${TAP_DIR}"
+
+          if brew trust --help >/dev/null 2>&1; then
+            brew trust --tap "${TAP_NAME}"
+          fi
+
+          cask_refs=()
+          for cask in "${casks[@]}"; do
+            token="$(basename "${cask}" .rb)"
+            cask_refs+=("${TAP_NAME}/${token}")
+          done
+
+          echo "==> Running brew style on ${casks[*]}"
+          brew style "${casks[@]}"
+
+          echo "==> Running brew audit --cask --strict on ${cask_refs[*]}"
+          brew audit --cask --strict "${cask_refs[@]}"

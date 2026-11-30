@@ -12,8 +12,8 @@ cask "macfancurve" do
     strategy :github_latest
   end
 
-  depends_on macos: ">= :sequoia"
   depends_on arch: :arm64
+  depends_on macos: :sequoia
 
   app "MacFanCurve.app"
 
@@ -24,14 +24,12 @@ cask "macfancurve" do
               "/var/run/org.macfancurve.helper.sock",
             ]
 
-  zap trash: [
-    "~/Library/Application Support/MacFanCurve",
-  ]
+  zap trash: "~/Library/Application Support/MacFanCurve"
 
   caveats <<~EOS
     Prebuilt releases of MacFanCurve are currently ad-hoc signed.
     If macOS Gatekeeper blocks the first launch, run:
-      xattr -cr /Applications/MacFanCurve.app
+      xattr -dr com.apple.quarantine /Applications/MacFanCurve.app
     or allow it in System Settings -> Privacy & Security.
 
     Note: Applying a manual or curve fan profile installs a local background
